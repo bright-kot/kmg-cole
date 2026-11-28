@@ -4,7 +4,10 @@ import { routeTree } from "./routeTree.gen";
 
 export const getRouter = () => {
   // One client per request: a module-level QueryClient leaks cached data between SSR requests.
-  const queryClient = new QueryClient();
+  const queryClient = new QueryClient({
+    // offlineFirst: queries still run without network so the IndexedDB cache can answer.
+    defaultOptions: { queries: { networkMode: "offlineFirst", retry: 1, staleTime: 30_000 }, mutations: { networkMode: "always" } },
+  });
 
   const router = createRouter({
     routeTree,
