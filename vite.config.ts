@@ -11,7 +11,8 @@ import { VitePWA } from "vite-plugin-pwa";
 import tsConfigPaths from "vite-tsconfig-paths";
 
 // Android app (npm run build:mobile): the whole interface is prerendered as a single page
-// (.output/public/index.html + assets) that Capacitor packs into the APK. No service worker there.
+// (dist/client/index.html + assets) that Capacitor packs into the APK. No Nitro server and no
+// service worker there: the APK talks to the hosted site for server functions.
 const MOBILE = process.env["MOBILE"] === "1";
 
 export default defineConfig(({ command }) => ({
@@ -36,7 +37,7 @@ export default defineConfig(({ command }) => ({
         ? { spa: { enabled: true, prerender: { outputPath: "/index", autoSubfolderIndex: false } } }
         : {}),
     }),
-    ...(command === "build" ? [nitro({ defaultPreset: "node-server" })] : []),
+    ...(command === "build" && !MOBILE ? [nitro({ defaultPreset: "node-server" })] : []),
     viteReact(),
     ...(MOBILE
       ? []
