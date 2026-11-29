@@ -15,7 +15,8 @@
     "start": "node .output/server/index.mjs",
     "typecheck": "tsc --noEmit",
     "db:push": "npx supabase db push",
-    "db:types": "npx supabase gen types typescript --linked --schema public > src/integrations/supabase/types.ts"
+    "db:types": "npx supabase gen types typescript --linked --schema public > src/integrations/supabase/types.ts",
+    "termux": "sh scripts/termux-native.sh"
   },
   "overrides": {
     "rolldown": "1.2.1",
