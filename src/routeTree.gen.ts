@@ -10,33 +10,102 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as DirectionRouteImport } from './routes/direction'
+import { Route as EnseignantRouteImport } from './routes/enseignant'
+import { Route as ParentRouteImport } from './routes/parent'
+import { Route as DirectionIndexRouteImport } from './routes/direction/index'
+import { Route as EnseignantIndexRouteImport } from './routes/enseignant/index'
+import { Route as ParentIndexRouteImport } from './routes/parent/index'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const DirectionRoute = DirectionRouteImport.update({
+  id: '/direction',
+  path: '/direction',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const EnseignantRoute = EnseignantRouteImport.update({
+  id: '/enseignant',
+  path: '/enseignant',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ParentRoute = ParentRouteImport.update({
+  id: '/parent',
+  path: '/parent',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DirectionIndexRoute = DirectionIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => DirectionRoute,
+} as any)
+const EnseignantIndexRoute = EnseignantIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => EnseignantRoute,
+} as any)
+const ParentIndexRoute = ParentIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => ParentRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/direction': typeof DirectionRouteWithChildren
+  '/enseignant': typeof EnseignantRouteWithChildren
+  '/parent': typeof ParentRouteWithChildren
+  '/direction/': typeof DirectionIndexRoute
+  '/enseignant/': typeof EnseignantIndexRoute
+  '/parent/': typeof ParentIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/direction': typeof DirectionIndexRoute
+  '/enseignant': typeof EnseignantIndexRoute
+  '/parent': typeof ParentIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/direction': typeof DirectionRouteWithChildren
+  '/enseignant': typeof EnseignantRouteWithChildren
+  '/parent': typeof ParentRouteWithChildren
+  '/direction/': typeof DirectionIndexRoute
+  '/enseignant/': typeof EnseignantIndexRoute
+  '/parent/': typeof ParentIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths:
+    | '/'
+    | '/direction'
+    | '/enseignant'
+    | '/parent'
+    | '/direction/'
+    | '/enseignant/'
+    | '/parent/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to: '/' | '/direction' | '/enseignant' | '/parent'
+  id:
+    | '__root__'
+    | '/'
+    | '/direction'
+    | '/enseignant'
+    | '/parent'
+    | '/direction/'
+    | '/enseignant/'
+    | '/parent/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  DirectionRoute: typeof DirectionRouteWithChildren
+  EnseignantRoute: typeof EnseignantRouteWithChildren
+  ParentRoute: typeof ParentRouteWithChildren
 }
 
 declare module '@tanstack/react-router' {
@@ -48,22 +117,92 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/direction': {
+      id: '/direction'
+      path: '/direction'
+      fullPath: '/direction'
+      preLoaderRoute: typeof DirectionRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/enseignant': {
+      id: '/enseignant'
+      path: '/enseignant'
+      fullPath: '/enseignant'
+      preLoaderRoute: typeof EnseignantRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/parent': {
+      id: '/parent'
+      path: '/parent'
+      fullPath: '/parent'
+      preLoaderRoute: typeof ParentRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/direction/': {
+      id: '/direction/'
+      path: '/'
+      fullPath: '/direction/'
+      preLoaderRoute: typeof DirectionIndexRouteImport
+      parentRoute: typeof DirectionRoute
+    }
+    '/enseignant/': {
+      id: '/enseignant/'
+      path: '/'
+      fullPath: '/enseignant/'
+      preLoaderRoute: typeof EnseignantIndexRouteImport
+      parentRoute: typeof EnseignantRoute
+    }
+    '/parent/': {
+      id: '/parent/'
+      path: '/'
+      fullPath: '/parent/'
+      preLoaderRoute: typeof ParentIndexRouteImport
+      parentRoute: typeof ParentRoute
+    }
   }
 }
 
+interface DirectionRouteChildren {
+  DirectionIndexRoute: typeof DirectionIndexRoute
+}
+
+const DirectionRouteChildren: DirectionRouteChildren = {
+  DirectionIndexRoute: DirectionIndexRoute,
+}
+
+const DirectionRouteWithChildren = DirectionRoute._addFileChildren(
+  DirectionRouteChildren,
+)
+
+interface EnseignantRouteChildren {
+  EnseignantIndexRoute: typeof EnseignantIndexRoute
+}
+
+const EnseignantRouteChildren: EnseignantRouteChildren = {
+  EnseignantIndexRoute: EnseignantIndexRoute,
+}
+
+const EnseignantRouteWithChildren = EnseignantRoute._addFileChildren(
+  EnseignantRouteChildren,
+)
+
+interface ParentRouteChildren {
+  ParentIndexRoute: typeof ParentIndexRoute
+}
+
+const ParentRouteChildren: ParentRouteChildren = {
+  ParentIndexRoute: ParentIndexRoute,
+}
+
+const ParentRouteWithChildren =
+  ParentRoute._addFileChildren(ParentRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  DirectionRoute: DirectionRouteWithChildren,
+  EnseignantRoute: EnseignantRouteWithChildren,
+  ParentRoute: ParentRouteWithChildren,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
-
-import type { getRouter } from './router.tsx'
-import type { startInstance } from './start.ts'
-declare module '@tanstack/react-start' {
-  interface Register {
-    ssr: true
-    router: Awaited<ReturnType<typeof getRouter>>
-    config: Awaited<ReturnType<typeof startInstance.getOptions>>
-  }
-}
