@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { z } from "zod";
 import { Field } from "@/components/kmg";
 import { Button } from "@/components/ui/button";
+import { PasswordInput } from "@/components/password-input";
 import { Input } from "@/components/ui/input";
 import { supabase } from "@/integrations/supabase/client";
 import { isPhoneLogin, toAuthEmail } from "@/lib/auth-ids";
@@ -145,15 +146,17 @@ function LoginForm({ role, onDone }: { role: Role; onDone: () => void }) {
         <Input
           required
           autoComplete="username"
+          autoCapitalize="none"
+          autoCorrect="off"
+          spellCheck={false}
           inputMode={role === "parent" ? "tel" : role === "direction" ? "email" : "text"}
           value={identifier}
           onChange={(e) => setIdentifier(e.target.value)}
         />
       </Field>
       <Field label="Mot de passe">
-        <Input
+        <PasswordInput
           required
-          type="password"
           autoComplete="current-password"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
@@ -162,7 +165,74 @@ function LoginForm({ role, onDone }: { role: Role; onDone: () => void }) {
       <Button type="submit" className="h-11 w-full" disabled={busy}>
         {busy ? "Connexion…" : `Entrer — ${ROLE_LABEL[role]}`}
       </Button>
+      <ForgotPassword role={role} identifier={identifier} />
     </form>
+  );
+}
+
+/** Direction: reset link by e-mail. Teachers and parents: the direction sets a new password. */
+function ForgotPassword({ role, identifier }: { role: Role; identifier: string }) {
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  if (!open)
+    return (
+      <button
+        type="button"
+        className="w-full text-center text-sm font-medium text-primary"
+        onClick={() => setOpen(true)}
+      >
+        Mot de passe oublié ?
+      </button>
+    );
+  if (role !== "direction")
+    return (
+      <p className="rounded-lg bg-muted p-3 text-sm">
+        Demandez à la direction de l'école : elle peut vous donner un nouveau mot de passe depuis
+        l'onglet « Comptes ».
+      </p>
+    );
+
+  async function send() {
+    const email = identifier.trim().toLowerCase();
+    if (!email.includes("@")) {
+      toast.error("Écrivez d'abord votre adresse e-mail dans « Identifiant ».");
+      return;
+    }
+    setBusy(true);
+    try {
+      const { error } = await supabase.auth.resetPasswordForEmail(email, {
+        redirectTo: `${API_ORIGIN ?? window.location.origin}/nouveau-mot-de-passe`,
+      });
+      if (error && /fetch|network/i.test(error.message)) {
+        toast.error("Pas de connexion internet.");
+        return;
+      }
+      // Same message whether the address exists or not.
+      toast.success(
+        "Si ce compte existe, un e-mail vient d'être envoyé. Ouvrez le lien qu'il contient.",
+      );
+      setOpen(false);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="space-y-2 rounded-lg bg-muted p-3 text-sm">
+      <p>
+        Nous allons envoyer un lien à <strong>{identifier.trim() || "votre adresse e-mail"}</strong>{" "}
+        pour choisir un nouveau mot de passe.
+      </p>
+      <Button
+        type="button"
+        variant="outline"
+        className="w-full"
+        disabled={busy}
+        onClick={() => void send()}
+      >
+        {busy ? "Envoi…" : "Envoyer le lien"}
+      </Button>
+    </div>
   );
 }
 
@@ -238,9 +308,8 @@ function CreateSchool({ onBack }: { onBack: () => void }) {
         <Input required type="email" autoComplete="email" value={f.email} onChange={up("email")} />
       </Field>
       <Field label="Mot de passe" hint="8 caractères minimum">
-        <Input
+        <PasswordInput
           required
-          type="password"
           minLength={8}
           autoComplete="new-password"
           value={f.password}

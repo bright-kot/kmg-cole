@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as DirectionRouteImport } from './routes/direction'
 import { Route as EnseignantRouteImport } from './routes/enseignant'
+import { Route as NouveauMotDePasseRouteImport } from './routes/nouveau-mot-de-passe'
 import { Route as ParentRouteImport } from './routes/parent'
 import { Route as DirectionIndexRouteImport } from './routes/direction/index'
 import { Route as DirectionClassesRouteImport } from './routes/direction/classes'
@@ -37,6 +38,11 @@ const DirectionRoute = DirectionRouteImport.update({
 const EnseignantRoute = EnseignantRouteImport.update({
   id: '/enseignant',
   path: '/enseignant',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const NouveauMotDePasseRoute = NouveauMotDePasseRouteImport.update({
+  id: '/nouveau-mot-de-passe',
+  path: '/nouveau-mot-de-passe',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ParentRoute = ParentRouteImport.update({
@@ -100,6 +106,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/direction': typeof DirectionRouteWithChildren
   '/enseignant': typeof EnseignantRouteWithChildren
+  '/nouveau-mot-de-passe': typeof NouveauMotDePasseRoute
   '/parent': typeof ParentRouteWithChildren
   '/direction/classes': typeof DirectionClassesRoute
   '/direction/comptes': typeof DirectionComptesRoute
@@ -114,6 +121,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/nouveau-mot-de-passe': typeof NouveauMotDePasseRoute
   '/direction/classes': typeof DirectionClassesRoute
   '/direction/comptes': typeof DirectionComptesRoute
   '/direction/eleves': typeof DirectionElevesRoute
@@ -130,6 +138,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/direction': typeof DirectionRouteWithChildren
   '/enseignant': typeof EnseignantRouteWithChildren
+  '/nouveau-mot-de-passe': typeof NouveauMotDePasseRoute
   '/parent': typeof ParentRouteWithChildren
   '/direction/classes': typeof DirectionClassesRoute
   '/direction/comptes': typeof DirectionComptesRoute
@@ -148,6 +157,7 @@ export interface FileRouteTypes {
     | '/'
     | '/direction'
     | '/enseignant'
+    | '/nouveau-mot-de-passe'
     | '/parent'
     | '/direction/classes'
     | '/direction/comptes'
@@ -162,6 +172,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/nouveau-mot-de-passe'
     | '/direction/classes'
     | '/direction/comptes'
     | '/direction/eleves'
@@ -177,6 +188,7 @@ export interface FileRouteTypes {
     | '/'
     | '/direction'
     | '/enseignant'
+    | '/nouveau-mot-de-passe'
     | '/parent'
     | '/direction/classes'
     | '/direction/comptes'
@@ -194,6 +206,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   DirectionRoute: typeof DirectionRouteWithChildren
   EnseignantRoute: typeof EnseignantRouteWithChildren
+  NouveauMotDePasseRoute: typeof NouveauMotDePasseRoute
   ParentRoute: typeof ParentRouteWithChildren
 }
 
@@ -218,6 +231,13 @@ declare module '@tanstack/react-router' {
       path: '/enseignant'
       fullPath: '/enseignant'
       preLoaderRoute: typeof EnseignantRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/nouveau-mot-de-passe': {
+      id: '/nouveau-mot-de-passe'
+      path: '/nouveau-mot-de-passe'
+      fullPath: '/nouveau-mot-de-passe'
+      preLoaderRoute: typeof NouveauMotDePasseRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/parent': {
@@ -353,6 +373,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   DirectionRoute: DirectionRouteWithChildren,
   EnseignantRoute: EnseignantRouteWithChildren,
+  NouveauMotDePasseRoute: NouveauMotDePasseRoute,
   ParentRoute: ParentRouteWithChildren,
 }
 export const routeTree = rootRouteImport
