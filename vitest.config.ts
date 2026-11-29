@@ -9,6 +9,9 @@ export default defineConfig({
     globals: true,
     setupFiles: ["./src/test/setup.ts"],
     include: ["src/**/*.{test,spec}.{ts,tsx}"],
+    // Peu de processus en parallèle : sur un téléphone (Termux), 7 workers jsdom + Postgres WASM
+    // saturent la mémoire et Android tue tout, y compris la session de travail.
+    maxWorkers: 2,
   },
   resolve: {
     alias: { "@": path.resolve(__dirname, "./src") },
