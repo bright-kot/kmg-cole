@@ -46,3 +46,37 @@ export const createMemberAccount = createServerFn({ method: "POST" })
     }
     return { userId: uid };
   });
+
+const resetSchema = z.object({
+  schoolId: z.string().uuid(),
+  userId: z.string().uuid(),
+  password: z.string().min(8).max(72),
+});
+
+// Direction sets a new password for a teacher or parent of its own school (never for another direction).
+export const resetMemberPassword = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) => resetSchema.parse(d))
+  .handler(async ({ data, context }) => {
+    const { data: ok } = await context.supabase.rpc("has_school_role", {
+      _school: data.schoolId,
+      _role: "direction",
+    });
+    if (!ok) return { error: "Action réservée à la direction." };
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const roles = await supabaseAdmin
+      .from("user_roles")
+      .select("school_id,role")
+      .eq("user_id", data.userId);
+    if (roles.error) return { error: "Vérification impossible." };
+    const rows = roles.data ?? [];
+    if (!rows.some((r) => r.school_id === data.schoolId))
+      return { error: "Ce compte n'appartient pas à votre école." };
+    if (rows.some((r) => r.role === "direction"))
+      return { error: "Le mot de passe d'une direction ne se change pas ici." };
+    const res = await supabaseAdmin.auth.admin.updateUserById(data.userId, {
+      password: data.password,
+    });
+    if (res.error) return { error: "Changement du mot de passe impossible." };
+    return { ok: true as const };
+  });

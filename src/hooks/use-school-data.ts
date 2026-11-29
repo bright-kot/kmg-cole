@@ -115,3 +115,40 @@ export function useGrades(key: string, subjectIds: string[]) {
     return rows.map((g) => ({ ...g, score: Number(g.score) }));
   }, subjectIds.length > 0);
 }
+
+export function useAssignments(ctx: SchoolCtx) {
+  return useData(["assignments", ctx.schoolId], async () => {
+    const { data, error } = await supabase
+      .from("teacher_assignments")
+      .select("id,teacher_id,class_id,subject_id")
+      .eq("school_id", ctx.schoolId);
+    if (error) throw new Error(error.message);
+    return data ?? [];
+  });
+}
+
+/** All students of the school, enrolled this year or not (for re-enrolment). */
+export function useStudents(ctx: SchoolCtx) {
+  return useData(["students", ctx.schoolId], async () => {
+    const rows = await fetchAll<StudentRow & { birth_date: string | null }>((a, b) =>
+      supabase
+        .from("students")
+        .select("id,last_name,post_name,first_name,matricule,sex,birth_date")
+        .eq("school_id", ctx.schoolId)
+        .order("last_name")
+        .range(a, b),
+    );
+    return rows;
+  });
+}
+
+export function useParentLinks(ctx: SchoolCtx) {
+  return useData(["parent-links", ctx.schoolId], async () => {
+    const { data, error } = await supabase
+      .from("parent_students")
+      .select("id,parent_id,student_id")
+      .eq("school_id", ctx.schoolId);
+    if (error) throw new Error(error.message);
+    return data ?? [];
+  });
+}

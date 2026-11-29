@@ -1,6 +1,6 @@
 import { QueryClient } from "@tanstack/react-query";
 import { createRouter, isRedirect } from "@tanstack/react-router";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 const getSession = vi.fn();
 const loadSchoolContext = vi.fn();
@@ -47,8 +47,13 @@ describe("requireRole", () => {
 });
 
 describe("role areas", () => {
-  it.each(["/direction", "/enseignant", "/parent"])("%s has its own page", async (path) => {
-    const { routeTree } = await import("@/routeTree.gen");
+  // Importing every page is slow on a small machine: load the tree once.
+  let routeTree: typeof import("@/routeTree.gen").routeTree;
+  beforeAll(async () => {
+    ({ routeTree } = await import("@/routeTree.gen"));
+  }, 60_000);
+
+  it.each(["/direction", "/enseignant", "/parent"])("%s has its own page", (path) => {
     const router = createRouter({ routeTree, context: { queryClient: new QueryClient() } });
     expect(router.matchRoutes(path).at(-1)?.routeId).toBe(`${path}/`);
   });

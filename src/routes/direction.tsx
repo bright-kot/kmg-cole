@@ -1,5 +1,5 @@
 import { createFileRoute, Outlet } from "@tanstack/react-router";
-import { LayoutDashboard } from "lucide-react";
+import { GraduationCap, LayoutDashboard, School, Users } from "lucide-react";
 import { AppShell, type NavItem } from "@/components/app-shell";
 import { requireRole } from "@/lib/session";
 
@@ -10,7 +10,12 @@ export const Route = createFileRoute("/direction")({
   component: DirectionLayout,
 });
 
-const NAV: NavItem[] = [{ to: "/direction", label: "Accueil", icon: LayoutDashboard, exact: true }];
+const NAV: NavItem[] = [
+  { to: "/direction", label: "Accueil", icon: LayoutDashboard, exact: true },
+  { to: "/direction/classes", label: "Classes", icon: School },
+  { to: "/direction/eleves", label: "Élèves", icon: GraduationCap },
+  { to: "/direction/comptes", label: "Comptes", icon: Users },
+];
 
 function DirectionLayout() {
   const { school } = Route.useRouteContext();
