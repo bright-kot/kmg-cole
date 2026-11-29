@@ -27,8 +27,8 @@ export default defineConfig(({ command }) => ({
       injectRegister: null,
       strategies: "generateSW",
       filename: "sw.js",
-      // Client files of the Nitro build (same folder for the node-server and most presets).
-      outDir: ".output/public",
+      // Client files of the Nitro build: .output/public (node-server), .vercel/output/static on Vercel.
+      outDir: process.env["VERCEL"] ? ".vercel/output/static" : ".output/public",
       devOptions: { enabled: false },
       manifest: false,
       workbox: {
