@@ -1,6 +1,10 @@
+import { IS_MOBILE_APP } from "./mobile";
+
 // Single service-worker registrar. Never registers in dev or inside an iframe.
 function refused(): boolean {
   if (!import.meta.env.PROD) return true;
+  // Android app: the files are already inside the APK.
+  if (IS_MOBILE_APP) return true;
   if (window.self !== window.top) return true;
   if (new URLSearchParams(window.location.search).get("sw") === "off") return true;
   return false;

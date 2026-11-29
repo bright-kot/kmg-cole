@@ -10,43 +10,64 @@ import { defineConfig } from "vite";
 import { VitePWA } from "vite-plugin-pwa";
 import tsConfigPaths from "vite-tsconfig-paths";
 
+// Android app (npm run build:mobile): the whole interface is prerendered as a single page
+// (.output/public/index.html + assets) that Capacitor packs into the APK. No service worker there.
+const MOBILE = process.env["MOBILE"] === "1";
+
 export default defineConfig(({ command }) => ({
   resolve: {
     alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) },
-    dedupe: ["react", "react-dom", "react/jsx-runtime", "react/jsx-dev-runtime", "@tanstack/react-query", "@tanstack/query-core"],
+    dedupe: [
+      "react",
+      "react-dom",
+      "react/jsx-runtime",
+      "react/jsx-dev-runtime",
+      "@tanstack/react-query",
+      "@tanstack/query-core",
+    ],
   },
   plugins: [
     tsConfigPaths({ projects: ["./tsconfig.json"] }),
     tailwindcss(),
     // Redirect TanStack Start's bundled server entry to src/server.ts (our SSR error wrapper).
-    tanstackStart({ server: { entry: "server" } }),
+    tanstackStart({
+      server: { entry: "server" },
+      ...(MOBILE
+        ? { spa: { enabled: true, prerender: { outputPath: "/index", autoSubfolderIndex: false } } }
+        : {}),
+    }),
     ...(command === "build" ? [nitro({ defaultPreset: "node-server" })] : []),
     viteReact(),
-    VitePWA({
-      registerType: "autoUpdate",
-      injectRegister: null,
-      strategies: "generateSW",
-      filename: "sw.js",
-      // Client files of the Nitro build: .output/public (node-server), .vercel/output/static on Vercel.
-      outDir: process.env["VERCEL"] ? ".vercel/output/static" : ".output/public",
-      devOptions: { enabled: false },
-      manifest: false,
-      workbox: {
-        navigateFallback: null,
-        globPatterns: ["**/*.{js,css,svg,png,ico,woff2}"],
-        runtimeCaching: [
-          {
-            urlPattern: ({ request }) => request.mode === "navigate",
-            handler: "NetworkFirst",
-            options: { networkTimeoutSeconds: 4 },
-          },
-          {
-            urlPattern: ({ url, sameOrigin }) => sameOrigin && url.pathname.startsWith("/assets/"),
-            handler: "CacheFirst",
-            options: { cacheName: "kmg-assets" },
-          },
-        ],
-      },
-    }),
+    ...(MOBILE
+      ? []
+      : [
+          VitePWA({
+            registerType: "autoUpdate",
+            injectRegister: null,
+            strategies: "generateSW",
+            filename: "sw.js",
+            // Client files of the Nitro build: .output/public (node-server), .vercel/output/static on Vercel.
+            outDir: process.env["VERCEL"] ? ".vercel/output/static" : ".output/public",
+            devOptions: { enabled: false },
+            manifest: false,
+            workbox: {
+              navigateFallback: null,
+              globPatterns: ["**/*.{js,css,svg,png,ico,woff2}"],
+              runtimeCaching: [
+                {
+                  urlPattern: ({ request }) => request.mode === "navigate",
+                  handler: "NetworkFirst",
+                  options: { networkTimeoutSeconds: 4 },
+                },
+                {
+                  urlPattern: ({ url, sameOrigin }) =>
+                    sameOrigin && url.pathname.startsWith("/assets/"),
+                  handler: "CacheFirst",
+                  options: { cacheName: "kmg-assets" },
+                },
+              ],
+            },
+          }),
+        ]),
   ],
 }));

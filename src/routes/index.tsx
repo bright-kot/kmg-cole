@@ -9,6 +9,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { isPhoneLogin, toAuthEmail } from "@/lib/auth-ids";
 import { loadSchoolContext, ROLE_HOME, ROLE_LABEL, type Role } from "@/lib/school-context";
 import { cn } from "@/lib/utils";
+import { API_ORIGIN } from "@/lib/mobile";
 
 const search = z.object({
   role: z.enum(["direction", "enseignant", "parent"]).optional(),
@@ -183,7 +184,10 @@ function CreateSchool({ onBack }: { onBack: () => void }) {
         password: f.password,
         options: {
           data: { school_name: f.school.trim(), city: f.city.trim(), full_name: f.fullName.trim() },
-          ...(typeof window !== "undefined" ? { emailRedirectTo: window.location.origin } : {}),
+          // In the Android app the page origin is https://localhost: send the link to the site.
+          ...(typeof window !== "undefined"
+            ? { emailRedirectTo: API_ORIGIN ?? window.location.origin }
+            : {}),
         },
       });
       if (error) {
