@@ -1,7 +1,13 @@
 // Pure grade computations (RDC model: P1, P2, Examen 1 | P3, P4, Examen 2; exam max = 2 × period max).
 export type PeriodKey = "P1" | "P2" | "EX1" | "P3" | "P4" | "EX2";
 
-export const PERIODS: { key: PeriodKey; label: string; short: string; semester: 1 | 2; exam: boolean }[] = [
+export const PERIODS: {
+  key: PeriodKey;
+  label: string;
+  short: string;
+  semester: 1 | 2;
+  exam: boolean;
+}[] = [
   { key: "P1", label: "1re période", short: "P1", semester: 1, exam: false },
   { key: "P2", label: "2e période", short: "P2", semester: 1, exam: false },
   { key: "EX1", label: "Examen 1er semestre", short: "Ex.1", semester: 1, exam: true },
@@ -68,11 +74,17 @@ export function computeTotals(
     obtained += Number(g.score);
     max += maxFor(mp, g.period as PeriodKey);
   }
-  return { obtained: round2(obtained), max, percent: max > 0 ? round2((obtained / max) * 100) : null };
+  return {
+    obtained: round2(obtained),
+    max,
+    percent: max > 0 ? round2((obtained / max) * 100) : null,
+  };
 }
 
 /** Standard competition ranking: equal percentages share a rank (1, 1, 3). Students without grades are unranked. */
-export function rankResults(items: { enrollmentId: string; obtained: number; max: number; percent: number | null }[]): Result[] {
+export function rankResults(
+  items: { enrollmentId: string; obtained: number; max: number; percent: number | null }[],
+): Result[] {
   const ranked = items
     .filter((i) => i.percent !== null)
     .sort((a, b) => (b.percent ?? 0) - (a.percent ?? 0));
@@ -88,12 +100,27 @@ export function rankResults(items: { enrollmentId: string; obtained: number; max
   return items.map((i) => ({ ...i, rank: rankById.get(i.enrollmentId) ?? null }));
 }
 
-export function classResults(enrollmentIds: string[], subjects: SubjectLite[], grades: GradeLite[], scope: Scope): Result[] {
-  return rankResults(enrollmentIds.map((id) => ({ enrollmentId: id, ...computeTotals(id, subjects, grades, scope) })));
+export function classResults(
+  enrollmentIds: string[],
+  subjects: SubjectLite[],
+  grades: GradeLite[],
+  scope: Scope,
+): Result[] {
+  return rankResults(
+    enrollmentIds.map((id) => ({
+      enrollmentId: id,
+      ...computeTotals(id, subjects, grades, scope),
+    })),
+  );
 }
 
 /** Score of one subject in one scope for one enrollment, or null if none entered. */
-export function subjectScore(enrollmentId: string, subject: SubjectLite, grades: GradeLite[], scope: Scope) {
+export function subjectScore(
+  enrollmentId: string,
+  subject: SubjectLite,
+  grades: GradeLite[],
+  scope: Scope,
+) {
   const periods = periodsInScope(scope);
   let obtained = 0;
   let max = 0;
@@ -110,4 +137,72 @@ export function subjectScore(enrollmentId: string, subject: SubjectLite, grades:
 
 export function round2(n: number) {
   return Math.round(n * 100) / 100;
+}
+
+/**
+ * Reads a score typed by a teacher ("12", "12,5", " 7.25 "). Empty means "nothing to save".
+ * Returns an error message in French when the value cannot be accepted.
+ */
+export function parseScore(
+  input: string,
+  max: number,
+): { value: number | null } | { error: string } {
+  const v = input.trim().replace(",", ".");
+  if (v === "") return { value: null };
+  if (!/^\d+(\.\d{1,2})?$/.test(v)) return { error: "Note invalide (ex. 12 ou 12,5)" };
+  const n = Number(v);
+  if (n > max) return { error: `Maximum ${max}` };
+  return { value: n };
+}
+
+export interface GradeOpInput {
+  schoolId: string;
+  enrollmentId: string;
+  subjectId: string;
+  period: PeriodKey;
+  score: number;
+  studentName: string;
+  /** When the teacher typed it: the most recent entry wins when offline entries arrive late. */
+  at: number;
+}
+
+/** Outbox operation for one grade: one stable id per (student, course, period), so a correction replaces it. */
+export function gradeOp(g: GradeOpInput) {
+  return {
+    id: `grade:${g.enrollmentId}:${g.subjectId}:${g.period}`,
+    table: "grades" as const,
+    onConflict: "enrollment_id,subject_id,period",
+    label: `Note ${g.period} de ${g.studentName}`,
+    payload: {
+      school_id: g.schoolId,
+      enrollment_id: g.enrollmentId,
+      subject_id: g.subjectId,
+      period: g.period,
+      score: g.score,
+      client_updated_at: new Date(g.at).toISOString(),
+    },
+  };
+}
+
+/** Server grades with the not-yet-sent ones on top, so the teacher sees what was typed offline. */
+export function withPending(
+  grades: GradeLite[],
+  pending: { table: string; payload: Record<string, unknown> }[],
+): (GradeLite & { pending?: true })[] {
+  const out = new Map<string, GradeLite & { pending?: true }>();
+  const key = (g: { enrollment_id: unknown; subject_id: unknown; period: unknown }) =>
+    `${g.enrollment_id}:${g.subject_id}:${g.period}`;
+  for (const g of grades) out.set(key(g), g);
+  for (const op of pending) {
+    if (op.table !== "grades") continue;
+    const p = op.payload as unknown as GradeLite;
+    out.set(key(p), {
+      enrollment_id: p.enrollment_id,
+      subject_id: p.subject_id,
+      period: p.period,
+      score: Number(p.score),
+      pending: true,
+    });
+  }
+  return [...out.values()];
 }

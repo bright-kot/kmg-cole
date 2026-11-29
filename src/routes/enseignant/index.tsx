@@ -1,4 +1,5 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { ChevronRight } from "lucide-react";
 import { Empty, NoYear, Page, Panel } from "@/components/kmg";
 import { useData } from "@/hooks/use-school-data";
 import { useSchool } from "@/hooks/use-school";
@@ -41,16 +42,25 @@ function TeacherHome() {
             Aucun cours ne vous est attribué. Demandez à la direction de vous affecter à une classe.
           </Empty>
         ) : (
-          <ul className="divide-y divide-border">
+          <ul
+            className="divide-y divide-border"
+            aria-label="Touchez un cours pour saisir les notes"
+          >
             {rows.map((a) => (
-              <li key={a.id} className="grid grid-cols-[minmax(0,1fr)_auto] gap-2 py-3">
-                <div className="min-w-0">
-                  <div className="truncate font-semibold">{a.subjects?.name}</div>
-                  <div className="truncate text-sm text-muted-foreground">{a.classes?.name}</div>
-                </div>
-                <span className="self-center text-xs text-muted-foreground">
-                  /{a.subjects?.max_points}
-                </span>
+              <li key={a.id}>
+                <Link
+                  to="/enseignant/notes/$subjectId"
+                  params={{ subjectId: a.subjects?.id ?? "" }}
+                  search={{ period: "P1" }}
+                  className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-2 py-3"
+                >
+                  <div className="min-w-0">
+                    <div className="truncate font-semibold">{a.subjects?.name}</div>
+                    <div className="truncate text-sm text-muted-foreground">{a.classes?.name}</div>
+                  </div>
+                  <span className="text-xs text-muted-foreground">/{a.subjects?.max_points}</span>
+                  <ChevronRight className="size-4 text-muted-foreground" aria-hidden />
+                </Link>
               </li>
             ))}
           </ul>

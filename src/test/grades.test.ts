@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { classResults, computeTotals, maxFor, rankResults } from "@/lib/grades";
+import {
+  classResults,
+  computeTotals,
+  gradeOp,
+  maxFor,
+  parseScore,
+  rankResults,
+  withPending,
+} from "@/lib/grades";
 
 const subjects = [
   { id: "math", max_points: 20 },
@@ -22,8 +30,16 @@ describe("computeTotals", () => {
       { enrollment_id: "a", subject_id: "fr", period: "P3", score: 10 },
     ];
     // S1: 15/20 + 30/40 + 5/10 = 50/70
-    expect(computeTotals("a", subjects, grades, "S1")).toEqual({ obtained: 50, max: 70, percent: 71.43 });
-    expect(computeTotals("a", subjects, grades, "TOTAL")).toEqual({ obtained: 60, max: 80, percent: 75 });
+    expect(computeTotals("a", subjects, grades, "S1")).toEqual({
+      obtained: 50,
+      max: 70,
+      percent: 71.43,
+    });
+    expect(computeTotals("a", subjects, grades, "TOTAL")).toEqual({
+      obtained: 60,
+      max: 80,
+      percent: 75,
+    });
   });
   it("returns no percentage when nothing is entered", () => {
     expect(computeTotals("z", subjects, [], "P1").percent).toBeNull();
@@ -50,5 +66,56 @@ describe("rankResults", () => {
     const r = classResults(["a", "b"], subjects, grades, "P1");
     expect(r.find((x) => x.enrollmentId === "b")?.rank).toBe(1);
     expect(r.find((x) => x.enrollmentId === "a")?.percent).toBe(50);
+  });
+});
+
+describe("parseScore", () => {
+  it("accepts integers and decimals with a comma or a dot", () => {
+    expect(parseScore("12", 20)).toEqual({ value: 12 });
+    expect(parseScore(" 12,5 ", 20)).toEqual({ value: 12.5 });
+    expect(parseScore("7.25", 10)).toEqual({ value: 7.25 });
+    expect(parseScore("0", 10)).toEqual({ value: 0 });
+  });
+  it("treats an empty field as nothing to save", () => {
+    expect(parseScore("  ", 20)).toEqual({ value: null });
+  });
+  it("refuses values above the maximum, negatives and text", () => {
+    expect(parseScore("21", 20)).toEqual({ error: "Maximum 20" });
+    expect(parseScore("40", 40)).toEqual({ value: 40 });
+    expect(parseScore("-1", 20)).toHaveProperty("error");
+    expect(parseScore("douze", 20)).toHaveProperty("error");
+    expect(parseScore("12,345", 20)).toHaveProperty("error");
+  });
+});
+
+describe("gradeOp / withPending", () => {
+  const base = {
+    schoolId: "s",
+    enrollmentId: "e1",
+    subjectId: "math",
+    period: "P1" as const,
+    studentName: "KABILA Jean",
+  };
+  it("uses one stable id per student, course and period, and sends the typing time", () => {
+    const a = gradeOp({ ...base, score: 12, at: Date.UTC(2026, 10, 29, 9) });
+    const b = gradeOp({ ...base, score: 14, at: Date.UTC(2026, 10, 29, 10) });
+    expect(a.id).toBe(b.id);
+    expect(b.payload).toMatchObject({ score: 14, client_updated_at: "2026-11-29T10:00:00.000Z" });
+    expect(a.onConflict).toBe("enrollment_id,subject_id,period");
+  });
+  it("shows pending grades over the server ones", () => {
+    const server = [
+      { enrollment_id: "e1", subject_id: "math", period: "P1", score: 10 },
+      { enrollment_id: "e2", subject_id: "math", period: "P1", score: 8 },
+    ];
+    const op = gradeOp({ ...base, score: 15, at: 1 });
+    const merged = withPending(server, [op, { table: "payments", payload: {} }]);
+    expect(merged).toHaveLength(2);
+    expect(merged.find((g) => g.enrollment_id === "e1")).toEqual({
+      ...server[0],
+      score: 15,
+      pending: true,
+    });
+    expect(merged.find((g) => g.enrollment_id === "e2")?.pending).toBeUndefined();
   });
 });
