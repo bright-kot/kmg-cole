@@ -9,6 +9,7 @@ import {
   paymentOp,
   reminderMessage,
   withPendingPayments,
+  remainingAfter,
 } from "@/lib/fees";
 
 const fees = [
@@ -127,5 +128,24 @@ describe("paiement hors connexion", () => {
     const { pending: _p, ...rest } = waiting[0]!;
     const sent = { ...rest, receipt_no: "REC-000001" };
     expect(withPendingPayments([sent], [op])).toHaveLength(1);
+  });
+});
+
+describe("remainingAfter", () => {
+  it("donne le reste juste après ce paiement, sans compter les annulés ni les suivants", () => {
+    const fee = { id: "t1", amount: 100 };
+    const list = [
+      { enrollment_id: "e1", fee_item_id: "t1", amount: 30, paid_at: "2026-10-01T08:00:00Z" },
+      {
+        enrollment_id: "e1",
+        fee_item_id: "t1",
+        amount: 20,
+        paid_at: "2026-10-02T08:00:00Z",
+        cancelled_at: "2026-10-02T09:00:00Z",
+      },
+      { enrollment_id: "e1", fee_item_id: "t1", amount: 40, paid_at: "2026-10-03T08:00:00Z" },
+    ];
+    expect(remainingAfter(list[0]!, list, fee)).toBe(70);
+    expect(remainingAfter(list[2]!, list, fee)).toBe(30);
   });
 });

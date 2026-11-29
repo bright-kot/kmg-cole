@@ -187,3 +187,15 @@ export function withPendingPayments(
     });
   return [...waiting, ...payments];
 }
+
+/** What remained on a fee right after a given payment (printed on its receipt). */
+export function remainingAfter(
+  payment: { fee_item_id: string; paid_at: string },
+  payments: (PaymentLite & { paid_at: string })[],
+  fee: { id: string; amount: number },
+) {
+  const paid = activePayments(payments)
+    .filter((x) => x.fee_item_id === fee.id && x.paid_at <= payment.paid_at)
+    .reduce((t, x) => t + Number(x.amount), 0);
+  return Math.max(0, r2(Number(fee.amount) - paid));
+}

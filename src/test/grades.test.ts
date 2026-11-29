@@ -5,6 +5,7 @@ import {
   gradeOp,
   maxFor,
   parseScore,
+  placesFor,
   rankResults,
   withPending,
 } from "@/lib/grades";
@@ -117,5 +118,20 @@ describe("gradeOp / withPending", () => {
       pending: true,
     });
     expect(merged.find((g) => g.enrollment_id === "e2")?.pending).toBeUndefined();
+  });
+});
+
+describe("placesFor", () => {
+  it("gives the rank among graded classmates for each scope", () => {
+    const grades = [
+      { enrollment_id: "a", subject_id: "math", period: "P1", score: 10 },
+      { enrollment_id: "b", subject_id: "math", period: "P1", score: 18 },
+      { enrollment_id: "c", subject_id: "math", period: "P1", score: 14 },
+      { enrollment_id: "a", subject_id: "math", period: "P2", score: 20 },
+    ];
+    const p = placesFor("a", ["a", "b", "c", "d"], subjects, grades, ["P1", "P2", "P3"]);
+    expect(p.P1).toEqual({ rank: 3, size: 3 });
+    expect(p.P2).toEqual({ rank: 1, size: 1 });
+    expect(p.P3).toEqual({ rank: null, size: 0 });
   });
 });

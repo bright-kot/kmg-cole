@@ -2,6 +2,15 @@
 import { formatMoney } from "./fees";
 import { PERIODS, subjectScore, computeTotals, type GradeLite, type Scope } from "./grades";
 
+/**
+ * The PDF fonts only know Latin-1: French number formatting uses a narrow no-break space
+ * (25 000 FC) that jsPDF would print as "25/000". Use plain spaces.
+ */
+export function pdfSafe(text: string) {
+  return text.replace(/[\u202f\u00a0\u2009]/g, " ");
+}
+const money = (amount: number, currency: string) => pdfSafe(formatMoney(amount, currency));
+
 export interface ReceiptData {
   schoolName: string;
   receiptNo: string;
@@ -31,9 +40,9 @@ export async function downloadReceipt(d: ReceiptData) {
     ["Élève", d.studentName],
     ["Classe", d.className],
     ["Frais", d.feeLabel],
-    ["Montant payé", formatMoney(d.amount, d.currency)],
+    ["Montant payé", money(d.amount, d.currency)],
     ["Mode", d.method],
-    ["Reste sur ces frais", formatMoney(d.remaining, d.currency)],
+    ["Reste sur ces frais", money(d.remaining, d.currency)],
   ];
   let y = 40;
   for (const [k, v] of rows) {
@@ -74,7 +83,15 @@ export async function downloadBulletin(d: BulletinData) {
   doc.text(`Classe : ${d.className}`, 150, 29);
 
   const cols: Scope[] = ["P1", "P2", "EX1", "S1", "P3", "P4", "EX2", "S2", "TOTAL"];
-  const head = [["Cours", "Max", ...cols.map((c) => PERIODS.find((p) => p.key === c)?.short ?? (c === "TOTAL" ? "T.G." : `Tot. ${c}`))]];
+  const head = [
+    [
+      "Cours",
+      "Max",
+      ...cols.map(
+        (c) => PERIODS.find((p) => p.key === c)?.short ?? (c === "TOTAL" ? "T.G." : `Tot. ${c}`),
+      ),
+    ],
+  ];
   const body = d.subjects.map((s) => [
     s.name,
     String(s.max_points),
@@ -85,7 +102,11 @@ export async function downloadBulletin(d: BulletinData) {
   ]);
   const totals = cols.map((c) => computeTotals(d.enrollmentId, d.subjects, d.grades, c));
   body.push(["TOTAUX", "", ...totals.map((t) => (t.max ? `${t.obtained}/${t.max}` : "—"))]);
-  body.push(["POURCENTAGE", "", ...totals.map((t) => (t.percent !== null ? `${t.percent} %` : "—"))]);
+  body.push([
+    "POURCENTAGE",
+    "",
+    ...totals.map((t) => (t.percent !== null ? `${t.percent} %` : "—")),
+  ]);
   body.push([
     "PLACE",
     "",
@@ -101,7 +122,8 @@ export async function downloadBulletin(d: BulletinData) {
     styles: { fontSize: 9, cellPadding: 1.6 },
     headStyles: { fillColor: [24, 64, 128] },
     didParseCell: (h) => {
-      if (h.section === "body" && h.row.index >= d.subjects.length) h.cell.styles.fontStyle = "bold";
+      if (h.section === "body" && h.row.index >= d.subjects.length)
+        h.cell.styles.fontStyle = "bold";
     },
   });
   const y = (doc as unknown as { lastAutoTable?: { finalY: number } }).lastAutoTable?.finalY ?? 150;

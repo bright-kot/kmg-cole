@@ -32,6 +32,7 @@ import {
   PAYMENT_METHODS,
   paymentOp,
   reminderMessage,
+  remainingAfter,
   withPendingPayments,
   type FeeItemLite,
   type PaymentView,
@@ -349,10 +350,6 @@ function History({
   function receipt(p: PaymentView) {
     const fee = fees.find((f) => f.id === p.fee_item_id);
     if (!fee || !p.receipt_no) return;
-    // What remained on this fee right after this payment.
-    const paidUpTo = activePayments(payments)
-      .filter((x) => x.fee_item_id === fee.id && x.paid_at <= p.paid_at)
-      .reduce((t, x) => t + Number(x.amount), 0);
     void downloadReceipt({
       schoolName: ctx.schoolName,
       receiptNo: p.receipt_no,
@@ -363,7 +360,7 @@ function History({
       amount: Number(p.amount),
       currency: p.currency,
       method: p.method,
-      remaining: Math.max(0, Math.round((Number(fee.amount) - paidUpTo) * 100) / 100),
+      remaining: remainingAfter(p, payments, fee),
     });
   }
 

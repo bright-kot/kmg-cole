@@ -206,3 +206,23 @@ export function withPending(
   }
   return [...out.values()];
 }
+
+/** Rank of one enrollment in its class for each scope, as printed on the report card ("3/25"). */
+export function placesFor(
+  enrollmentId: string,
+  classEnrollmentIds: string[],
+  subjects: SubjectLite[],
+  grades: GradeLite[],
+  scopes: Scope[] = SCOPES.map((s) => s.key),
+): Partial<Record<Scope, { rank: number | null; size: number }>> {
+  const out: Partial<Record<Scope, { rank: number | null; size: number }>> = {};
+  for (const scope of scopes) {
+    const results = classResults(classEnrollmentIds, subjects, grades, scope);
+    const ranked = results.filter((r) => r.rank !== null);
+    out[scope] = {
+      rank: results.find((r) => r.enrollmentId === enrollmentId)?.rank ?? null,
+      size: ranked.length,
+    };
+  }
+  return out;
+}
