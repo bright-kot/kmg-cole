@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "app.vercel.kmg_ecole.twa",
+        "sha256_cert_fingerprints": ["93:89:5E:61:EC:C8:35:0C:EC:1C:7F:30:2F:D9:CB:21:2E:A0:28:13:DE:94:12:FE:70:DA:AD:4E:CD:CE:94:C4"]
+      }
+    }]
