@@ -1,0 +1,11 @@
+{
+  "appId": "cd.kmg.ecole",
+  "appName": "KMG École",
+  "webDir": "dist/client",
+  "android": {
+    "backgroundColor": "#f7f4ec"
+  },
+  "server": {
+    "androidScheme": "https"
+  }
+}

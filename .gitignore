@@ -36,3 +36,6 @@ dist-ssr
 .env.*
 !.env.example
 .vercel
+
+# Projet Android généré par Capacitor (dans GitHub Actions)
+/android

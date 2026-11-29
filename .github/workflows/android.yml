@@ -1,0 +1,74 @@
+name: APK Android
+
+# Lancé à la demande (onglet Actions → APK Android → Run workflow, ou par l'API).
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CAPACITOR_VERSION: 7.4.2
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Dépendances
+        run: npm ci
+
+      - name: Tests
+        run: npm test
+
+      - name: Interface de l'application (tout dans l'APK)
+        run: npm run build:mobile
+        env:
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}
+          VITE_SUPABASE_PROJECT_ID: ${{ secrets.VITE_SUPABASE_PROJECT_ID }}
+
+      - name: Projet Android (Capacitor)
+        run: |
+          npm install --no-save --no-audit --no-fund @capacitor/cli@$CAPACITOR_VERSION @capacitor/core@$CAPACITOR_VERSION @capacitor/android@$CAPACITOR_VERSION
+          npx cap add android
+          sh scripts/android-assets.sh ${{ github.run_number }}
+          npx cap sync android
+
+      - name: Construction de l'APK
+        run: cd android && ./gradlew assembleRelease --no-daemon
+
+      - name: Signature avec la clé de l'école
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/kmg.keystore"
+          IN=android/app/build/outputs/apk/release/app-release-unsigned.apk
+          "$BT/zipalign" -f -p 4 "$IN" "$RUNNER_TEMP/aligned.apk"
+          "$BT/apksigner" sign --ks "$RUNNER_TEMP/kmg.keystore" --ks-pass env:KEYSTORE_PASSWORD \
+            --ks-key-alias "$KEY_ALIAS" --key-pass env:KEY_PASSWORD \
+            --out "KMG-Ecole-1.0.${{ github.run_number }}.apk" "$RUNNER_TEMP/aligned.apk"
+          "$BT/apksigner" verify --print-certs "KMG-Ecole-1.0.${{ github.run_number }}.apk" | grep -i "SHA-256"
+          rm -f "$RUNNER_TEMP/kmg.keystore"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: KMG-Ecole-apk
+          path: KMG-Ecole-*.apk
+          retention-days: 30
