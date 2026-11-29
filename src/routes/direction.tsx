@@ -1,5 +1,5 @@
 import { createFileRoute, Outlet } from "@tanstack/react-router";
-import { ClipboardList, GraduationCap, LayoutDashboard, School, Users } from "lucide-react";
+import { ClipboardList, GraduationCap, LayoutDashboard, School, Users, Wallet } from "lucide-react";
 import { AppShell, type NavItem } from "@/components/app-shell";
 import { requireRole } from "@/lib/session";
 
@@ -15,6 +15,7 @@ const NAV: NavItem[] = [
   { to: "/direction/classes", label: "Classes", icon: School },
   { to: "/direction/eleves", label: "Élèves", icon: GraduationCap },
   { to: "/direction/notes", label: "Notes", icon: ClipboardList },
+  { to: "/direction/paiements", label: "Paiements", icon: Wallet },
   { to: "/direction/comptes", label: "Comptes", icon: Users },
 ];
 

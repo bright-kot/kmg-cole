@@ -220,3 +220,18 @@ export function useGradeLocks(ctx: SchoolCtx) {
     return data ?? [];
   });
 }
+
+/** Payment reminders sent to parents, most recent first. */
+export function useReminders(ctx: SchoolCtx) {
+  return useData(["reminders", ctx.schoolId], async () => {
+    const rows = await fetchAll((a, b) =>
+      supabase
+        .from("reminders")
+        .select("id,student_id,message,sent_at,read_at")
+        .eq("school_id", ctx.schoolId)
+        .order("sent_at", { ascending: false })
+        .range(a, b),
+    );
+    return rows;
+  });
+}

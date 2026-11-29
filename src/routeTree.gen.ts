@@ -18,6 +18,7 @@ import { Route as DirectionClassesRouteImport } from './routes/direction/classes
 import { Route as DirectionComptesRouteImport } from './routes/direction/comptes'
 import { Route as DirectionElevesRouteImport } from './routes/direction/eleves'
 import { Route as DirectionNotesRouteImport } from './routes/direction/notes'
+import { Route as DirectionPaiementsRouteImport } from './routes/direction/paiements'
 import { Route as EnseignantIndexRouteImport } from './routes/enseignant/index'
 import { Route as ParentIndexRouteImport } from './routes/parent/index'
 import { Route as EnseignantNotesSubjectIdRouteImport } from './routes/enseignant/notes.$subjectId'
@@ -67,6 +68,11 @@ const DirectionNotesRoute = DirectionNotesRouteImport.update({
   path: '/notes',
   getParentRoute: () => DirectionRoute,
 } as any)
+const DirectionPaiementsRoute = DirectionPaiementsRouteImport.update({
+  id: '/paiements',
+  path: '/paiements',
+  getParentRoute: () => DirectionRoute,
+} as any)
 const EnseignantIndexRoute = EnseignantIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -93,6 +99,7 @@ export interface FileRoutesByFullPath {
   '/direction/comptes': typeof DirectionComptesRoute
   '/direction/eleves': typeof DirectionElevesRoute
   '/direction/notes': typeof DirectionNotesRoute
+  '/direction/paiements': typeof DirectionPaiementsRoute
   '/direction/': typeof DirectionIndexRoute
   '/enseignant/': typeof EnseignantIndexRoute
   '/parent/': typeof ParentIndexRoute
@@ -104,6 +111,7 @@ export interface FileRoutesByTo {
   '/direction/comptes': typeof DirectionComptesRoute
   '/direction/eleves': typeof DirectionElevesRoute
   '/direction/notes': typeof DirectionNotesRoute
+  '/direction/paiements': typeof DirectionPaiementsRoute
   '/direction': typeof DirectionIndexRoute
   '/enseignant': typeof EnseignantIndexRoute
   '/parent': typeof ParentIndexRoute
@@ -119,6 +127,7 @@ export interface FileRoutesById {
   '/direction/comptes': typeof DirectionComptesRoute
   '/direction/eleves': typeof DirectionElevesRoute
   '/direction/notes': typeof DirectionNotesRoute
+  '/direction/paiements': typeof DirectionPaiementsRoute
   '/direction/': typeof DirectionIndexRoute
   '/enseignant/': typeof EnseignantIndexRoute
   '/parent/': typeof ParentIndexRoute
@@ -135,6 +144,7 @@ export interface FileRouteTypes {
     | '/direction/comptes'
     | '/direction/eleves'
     | '/direction/notes'
+    | '/direction/paiements'
     | '/direction/'
     | '/enseignant/'
     | '/parent/'
@@ -146,6 +156,7 @@ export interface FileRouteTypes {
     | '/direction/comptes'
     | '/direction/eleves'
     | '/direction/notes'
+    | '/direction/paiements'
     | '/direction'
     | '/enseignant'
     | '/parent'
@@ -160,6 +171,7 @@ export interface FileRouteTypes {
     | '/direction/comptes'
     | '/direction/eleves'
     | '/direction/notes'
+    | '/direction/paiements'
     | '/direction/'
     | '/enseignant/'
     | '/parent/'
@@ -238,6 +250,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DirectionNotesRouteImport
       parentRoute: typeof DirectionRoute
     }
+    '/direction/paiements': {
+      id: '/direction/paiements'
+      path: '/paiements'
+      fullPath: '/direction/paiements'
+      preLoaderRoute: typeof DirectionPaiementsRouteImport
+      parentRoute: typeof DirectionRoute
+    }
     '/enseignant/': {
       id: '/enseignant/'
       path: '/'
@@ -267,6 +286,7 @@ interface DirectionRouteChildren {
   DirectionComptesRoute: typeof DirectionComptesRoute
   DirectionElevesRoute: typeof DirectionElevesRoute
   DirectionNotesRoute: typeof DirectionNotesRoute
+  DirectionPaiementsRoute: typeof DirectionPaiementsRoute
   DirectionIndexRoute: typeof DirectionIndexRoute
 }
 
@@ -275,6 +295,7 @@ const DirectionRouteChildren: DirectionRouteChildren = {
   DirectionComptesRoute: DirectionComptesRoute,
   DirectionElevesRoute: DirectionElevesRoute,
   DirectionNotesRoute: DirectionNotesRoute,
+  DirectionPaiementsRoute: DirectionPaiementsRoute,
   DirectionIndexRoute: DirectionIndexRoute,
 }
 

@@ -14,7 +14,7 @@ import {
 } from "@/hooks/use-school-data";
 import { useSchool } from "@/hooks/use-school";
 import { supabase } from "@/integrations/supabase/client";
-import { formatMoney } from "@/lib/fees";
+import { activePayments, formatMoney } from "@/lib/fees";
 
 export const Route = createFileRoute("/direction/")({
   head: () => ({ meta: [{ title: "Direction — KMG École" }] }),
@@ -35,7 +35,7 @@ function Overview() {
   const pays = usePayments(ctx);
   const enrIds = new Set((enr.data ?? []).map((e) => e.id));
   const byCurrency = new Map<string, number>();
-  for (const p of pays.data ?? []) {
+  for (const p of activePayments(pays.data ?? [])) {
     if (!enrIds.has(p.enrollment_id)) continue;
     byCurrency.set(p.currency, (byCurrency.get(p.currency) ?? 0) + p.amount);
   }
