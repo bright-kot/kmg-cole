@@ -16,6 +16,13 @@ import { useSchool } from "@/hooks/use-school";
 import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
 
+// Niveaux du système scolaire congolais ; la section sert surtout aux Humanités.
+const LEVELS = ["Maternelle", "Primaire", "Éducation de base", "Humanités"] as const;
+
+function classLabel(c: { level: string | null; section: string | null }) {
+  return [c.level, c.section].filter(Boolean).join(" · ");
+}
+
 export const Route = createFileRoute("/direction/classes")({
   head: () => ({ meta: [{ title: "Classes — KMG École" }] }),
   component: ClassesPage,
@@ -27,6 +34,8 @@ function ClassesPage() {
   const enr = useEnrollments(ctx);
   const [open, setOpen] = useState<string | null>(null);
   const [name, setName] = useState("");
+  const [level, setLevel] = useState("");
+  const [section, setSection] = useState("");
   const { run, busy } = useAction();
 
   if (!ctx.yearId)
@@ -42,30 +51,55 @@ function ClassesPage() {
       `Classe ${name.trim()} ajoutée`,
       () =>
         must(
-          supabase
-            .from("classes")
-            .insert({ school_id: ctx.schoolId, year_id: ctx.yearId!, name: name.trim() }),
+          supabase.from("classes").insert({
+            school_id: ctx.schoolId,
+            year_id: ctx.yearId!,
+            name: name.trim(),
+            level: level || null,
+            section: section.trim() || null,
+          }),
         ),
       ["classes"],
     );
-    if (ok) setName("");
+    if (ok) {
+      setName("");
+      setSection("");
+    }
   }
 
   const list = classes.data ?? [];
   return (
     <Page title="Classes" subtitle={`Année ${ctx.yearLabel}`}>
       <Panel>
-        <form onSubmit={add} className="grid grid-cols-[minmax(0,1fr)_auto] gap-2">
-          <Input
-            required
-            minLength={1}
-            placeholder="Nouvelle classe (ex. 1re A, 3e Scientifique)"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-          />
-          <Button type="submit" disabled={busy}>
-            Ajouter
-          </Button>
+        <form onSubmit={add} className="space-y-2">
+          <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2">
+            <Input
+              required
+              minLength={1}
+              placeholder="Nouvelle classe (ex. 1re A, 3e Scientifique)"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+            />
+            <Button type="submit" disabled={busy}>
+              Ajouter
+            </Button>
+          </div>
+          <div className="grid grid-cols-2 gap-2">
+            <NSelect aria-label="Niveau" value={level} onChange={(e) => setLevel(e.target.value)}>
+              <option value="">Niveau (facultatif)</option>
+              {LEVELS.map((l) => (
+                <option key={l} value={l}>
+                  {l}
+                </option>
+              ))}
+            </NSelect>
+            <Input
+              aria-label="Section"
+              placeholder="Section (facultatif)"
+              value={section}
+              onChange={(e) => setSection(e.target.value)}
+            />
+          </div>
         </form>
       </Panel>
       {classes.isLoading ? (
@@ -87,14 +121,22 @@ function ClassesPage() {
                 >
                   <span className="min-w-0">
                     <span className="block truncate font-bold">{c.name}</span>
-                    <span className="text-sm text-muted-foreground">{count} élève(s)</span>
+                    <span className="block truncate text-sm text-muted-foreground">
+                      {[classLabel(c), `${count} élève(s)`].filter(Boolean).join(" — ")}
+                    </span>
                   </span>
                   <ChevronDown
                     className={cn("size-5 transition-transform", isOpen && "rotate-180")}
                   />
                 </button>
                 {isOpen ? (
-                  <ClassDetail classId={c.id} className={c.name} studentCount={count} />
+                  <ClassDetail
+                    classId={c.id}
+                    className={c.name}
+                    level={c.level}
+                    section={c.section}
+                    studentCount={count}
+                  />
                 ) : null}
               </section>
             );
@@ -108,10 +150,14 @@ function ClassesPage() {
 function ClassDetail({
   classId,
   className,
+  level,
+  section,
   studentCount,
 }: {
   classId: string;
   className: string;
+  level: string | null;
+  section: string | null;
   studentCount: number;
 }) {
   const ctx = useSchool();
@@ -128,14 +174,12 @@ function ClassDetail({
       "Cours ajouté",
       () =>
         must(
-          supabase
-            .from("subjects")
-            .insert({
-              school_id: ctx.schoolId,
-              class_id: classId,
-              name: subject.name.trim(),
-              max_points: max,
-            }),
+          supabase.from("subjects").insert({
+            school_id: ctx.schoolId,
+            class_id: classId,
+            name: subject.name.trim(),
+            max_points: max,
+          }),
         ),
       ["subjects"],
     );
@@ -150,14 +194,12 @@ function ClassDetail({
         await must(supabase.from("teacher_assignments").delete().eq("subject_id", subjectId));
         if (teacherId)
           await must(
-            supabase
-              .from("teacher_assignments")
-              .insert({
-                school_id: ctx.schoolId,
-                teacher_id: teacherId,
-                class_id: classId,
-                subject_id: subjectId,
-              }),
+            supabase.from("teacher_assignments").insert({
+              school_id: ctx.schoolId,
+              teacher_id: teacherId,
+              class_id: classId,
+              subject_id: subjectId,
+            }),
           );
       },
       ["assignments"],
@@ -194,6 +236,14 @@ function ClassDetail({
     ]);
   }
 
+  function setLevelSection(patch: { level?: string | null; section?: string | null }) {
+    void run(
+      "Classe modifiée",
+      () => must(supabase.from("classes").update(patch).eq("id", classId)),
+      ["classes"],
+    );
+  }
+
   function rename() {
     const n = prompt("Nouveau nom de la classe", className)?.trim();
     if (!n || n === className) return;
@@ -206,6 +256,31 @@ function ClassDetail({
 
   return (
     <div className="space-y-3 border-t border-border p-4">
+      <div className="grid grid-cols-2 gap-2">
+        <NSelect
+          aria-label={`Niveau de ${className}`}
+          value={level ?? ""}
+          disabled={busy}
+          onChange={(e) => setLevelSection({ level: e.target.value || null })}
+        >
+          <option value="">— Niveau —</option>
+          {LEVELS.map((l) => (
+            <option key={l} value={l}>
+              {l}
+            </option>
+          ))}
+        </NSelect>
+        <Input
+          key={section ?? ""}
+          aria-label={`Section de ${className}`}
+          placeholder="Section"
+          defaultValue={section ?? ""}
+          onBlur={(e) => {
+            const v = e.target.value.trim() || null;
+            if (v !== section) setLevelSection({ section: v });
+          }}
+        />
+      </div>
       <div className="text-sm font-semibold">Cours ({subjects.length})</div>
       {subjects.length === 0 ? <Empty>Aucun cours dans cette classe.</Empty> : null}
       <ul className="space-y-2">
