@@ -50,22 +50,28 @@ export type Database = {
         Row: {
           created_at: string
           id: string
+          level: string | null
           name: string
           school_id: string
+          section: string | null
           year_id: string
         }
         Insert: {
           created_at?: string
           id?: string
+          level?: string | null
           name: string
           school_id: string
+          section?: string | null
           year_id: string
         }
         Update: {
           created_at?: string
           id?: string
+          level?: string | null
           name?: string
           school_id?: string
+          section?: string | null
           year_id?: string
         }
         Relationships: [
@@ -199,8 +205,51 @@ export type Database = {
           },
         ]
       }
+      grade_locks: {
+        Row: {
+          class_id: string
+          id: string
+          locked_at: string
+          locked_by: string | null
+          period: string
+          school_id: string
+        }
+        Insert: {
+          class_id: string
+          id?: string
+          locked_at?: string
+          locked_by?: string | null
+          period: string
+          school_id: string
+        }
+        Update: {
+          class_id?: string
+          id?: string
+          locked_at?: string
+          locked_by?: string | null
+          period?: string
+          school_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "grade_locks_class_id_fkey"
+            columns: ["class_id"]
+            isOneToOne: false
+            referencedRelation: "classes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "grade_locks_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       grades: {
         Row: {
+          client_updated_at: string | null
           enrollment_id: string
           entered_by: string | null
           id: string
@@ -211,6 +260,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          client_updated_at?: string | null
           enrollment_id: string
           entered_by?: string | null
           id?: string
@@ -221,6 +271,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          client_updated_at?: string | null
           enrollment_id?: string
           entered_by?: string | null
           id?: string
@@ -331,6 +382,9 @@ export type Database = {
       payments: {
         Row: {
           amount: number
+          cancel_reason: string | null
+          cancelled_at: string | null
+          cancelled_by: string | null
           created_at: string
           currency: string
           enrollment_id: string
@@ -345,6 +399,9 @@ export type Database = {
         }
         Insert: {
           amount: number
+          cancel_reason?: string | null
+          cancelled_at?: string | null
+          cancelled_by?: string | null
           created_at?: string
           currency: string
           enrollment_id: string
@@ -359,6 +416,9 @@ export type Database = {
         }
         Update: {
           amount?: number
+          cancel_reason?: string | null
+          cancelled_at?: string | null
+          cancelled_by?: string | null
           created_at?: string
           currency?: string
           enrollment_id?: string
@@ -397,30 +457,36 @@ export type Database = {
       }
       reminders: {
         Row: {
+          channel: string
           created_at: string
           created_by: string | null
           id: string
           message: string
           read_at: string | null
           school_id: string
+          sent_at: string
           student_id: string
         }
         Insert: {
+          channel?: string
           created_at?: string
           created_by?: string | null
           id?: string
           message: string
           read_at?: string | null
           school_id: string
+          sent_at?: string
           student_id: string
         }
         Update: {
+          channel?: string
           created_at?: string
           created_by?: string | null
           id?: string
           message?: string
           read_at?: string | null
           school_id?: string
+          sent_at?: string
           student_id?: string
         }
         Relationships: [
@@ -640,6 +706,14 @@ export type Database = {
     }
     Functions: {
       direction_school_ids: { Args: never; Returns: string[] }
+      has_role_in: {
+        Args: {
+          _role: Database["public"]["Enums"]["app_role"]
+          _school: string
+          _user: string
+        }
+        Returns: boolean
+      }
       has_school_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -651,6 +725,7 @@ export type Database = {
       parent_class_ids: { Args: never; Returns: string[] }
       parent_enrollment_ids: { Args: never; Returns: string[] }
       parent_student_ids: { Args: never; Returns: string[] }
+      school_of: { Args: { _id: string; _table: string }; Returns: string }
       teacher_class_ids: { Args: never; Returns: string[] }
       teacher_student_ids: { Args: never; Returns: string[] }
       teacher_subject_ids: { Args: never; Returns: string[] }
